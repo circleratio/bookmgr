@@ -4,4 +4,7 @@ fastapi==0.162.2
 uvicorn[standard]==0.54.0
 httpx==0.28.1
 jinja2==3.1.6
-python-multipart==0.0.33
+python-multipart==0.0.37
+# Installed by fastapi, but pinned so that a reinstall never resolves to a
+# version before 1.11.0, whose form parser is open to DoS (CVE-2026-155725).
+starlette==1.11.2
