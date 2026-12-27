@@ -196,6 +196,21 @@ sudo systemctl restart bookmgr
 
 設定（`/etc/bookmgr/bookmgr.env`）を変えた場合も `sudo systemctl restart bookmgr` で反映する。
 
+#### OSのアップグレードでPythonの版が変わったとき
+
+venv（仮想環境）は作成時のPythonの版に結び付いている。DebianのメジャーアップグレードなどでシステムのPythonが変わる（例: 3.11 → 3.13）と、古いvenvからはインストール済みのパッケージが読めなくなり、`ModuleNotFoundError` で起動に失敗する（外からはCaddyの502 Bad Gatewayに見える）。その場合はvenvを作り直す。
+
+```sh
+sudo rm -rf /opt/bookmgr/server/.venv
+sudo python3 -m venv /opt/bookmgr/server/.venv
+sudo /opt/bookmgr/server/.venv/bin/pip install -r /opt/bookmgr/server/requirements.txt
+sudo /opt/bookmgr/server/.venv/bin/python -m compileall -q /opt/bookmgr/server/app
+sudo systemctl restart bookmgr
+```
+
+- 今の `requirements.txt` のままPython 3.13で動くことを確認済み（2026-12-27、テスト162件がすべて成功）。
+- 開発用の `server/.venv` も同じ理由で作り直しが必要。
+
 #### 起動に失敗する場合
 
 `journalctl -u bookmgr` に `SIGSYS`（禁止されたシステムコールの呼び出し）や `Permission denied` が出る場合は、サンドボックス設定が原因。uvicorn[standard] が使うコンパイル済みのライブラリ（uvloop・pydantic-coreなど）とぶつかることがある。`/etc/systemd/system/bookmgr.service` の該当しそうな行（`MemoryDenyWriteExecute`、`SystemCallFilter` など）を1行ずつコメントアウトし、`sudo systemctl daemon-reload && sudo systemctl restart bookmgr` で原因を絞り込む。
